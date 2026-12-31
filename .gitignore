@@ -1,0 +1,47 @@
+# .NET-Build
+bin/
+obj/
+artifacts/
+publish/
+*.binlog
+*.nupkg
+
+# Testergebnisse
+TestResults/
+*.trx
+coverage*.xml
+
+# IDEs und lokale Einstellungen
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.DotSettings.user
+
+# Betriebssystem und Editoren
+.DS_Store
+Thumbs.db
+*~
+*.swp
+
+# Geheimnisse und Zertifikate
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+
+# Protokolle, Clips und Rohdaten von Kameras
+*.log
+*.mp4
+*.mp4.part
+*.264
+*.265
+*.aac
+
+# Pakete
+*.deb
+*.AppImage
+*.flatpak

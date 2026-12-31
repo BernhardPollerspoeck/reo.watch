@@ -1,0 +1,240 @@
+<Window xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:ReoWatch.ViewModels" xmlns:c="using:ReoWatch.Controls" xmlns:n="using:ReoWatch.Nvr"
+        x:Class="ReoWatch.Views.MainWindow" x:DataType="vm:MainViewModel" x:Name="Root"
+        Title="Reo Watch" Width="1360" Height="820" MinWidth="900" MinHeight="560" Background="#0F1216">
+  <Window.Styles>
+    <Style Selector="Border.panel"><Setter Property="Background" Value="#171C22" /></Style>
+    <Style Selector="TextBlock.head">
+      <Setter Property="FontSize" Value="12" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="Foreground" Value="#A9B4C0" />
+    </Style>
+    <Style Selector="Button.flat">
+      <Setter Property="Background" Value="Transparent" /><Setter Property="Padding" Value="9,6" /><Setter Property="Focusable" Value="False" />
+    </Style>
+    <Style Selector="Button.day">
+      <Setter Property="HorizontalAlignment" Value="Stretch" /><Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="Background" Value="Transparent" /><Setter Property="Padding" Value="0,5" /><Setter Property="Margin" Value="1" />
+      <Setter Property="Foreground" Value="#66727F" /><Setter Property="FontSize" Value="12" /><Setter Property="Focusable" Value="False" />
+    </Style>
+    <Style Selector="Button.day.rec"><Setter Property="Foreground" Value="White" /><Setter Property="FontWeight" Value="Bold" /><Setter Property="Background" Value="#263545" /></Style>
+    <Style Selector="Button.day.sel"><Setter Property="BorderBrush" Value="#4DA3FF" /><Setter Property="BorderThickness" Value="1.5" /></Style>
+  </Window.Styles>
+
+  <Panel>
+    <Grid RowDefinitions="*,Auto" ColumnDefinitions="Auto,*,Auto">
+      <!-- Links: Kameras und Kalender -->
+      <Border Classes="panel" Width="240" IsVisible="{Binding !IsFullscreen}">
+        <Grid RowDefinitions="Auto,*,Auto">
+          <DockPanel Margin="12,10,6,4">
+            <Button DockPanel.Dock="Right" Classes="flat" Content="⚙" ToolTip.Tip="Verbindung" Command="{Binding OpenConnectCommand}" />
+            <TextBlock Classes="head" Text="Kameras" VerticalAlignment="Center" />
+          </DockPanel>
+          <ListBox Grid.Row="1" ItemsSource="{Binding Cameras}" SelectedItem="{Binding Camera}" Background="Transparent">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="n:CameraInfo">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                  <Panel Width="8" Height="8">
+                    <Ellipse Fill="#5A6572" />
+                    <Ellipse Fill="#3DDC97" IsVisible="{Binding Online}" />
+                  </Panel>
+                  <TextBlock Text="{Binding Name}" />
+                  <TextBlock Text="offline" Foreground="#66727F" IsVisible="{Binding !Online}" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <StackPanel Grid.Row="2" Margin="10">
+            <DockPanel>
+              <Button DockPanel.Dock="Left" Classes="flat" Content="‹" ToolTip.Tip="Voriger Monat" Command="{Binding PreviousMonthCommand}" />
+              <Button DockPanel.Dock="Right" Classes="flat" Content="›" ToolTip.Tip="Nächster Monat" Command="{Binding NextMonthCommand}" />
+              <TextBlock Text="{Binding MonthTitle}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </DockPanel>
+            <UniformGrid Columns="7" Margin="0,4">
+              <TextBlock Classes="head" Text="Mo" HorizontalAlignment="Center" /><TextBlock Classes="head" Text="Di" HorizontalAlignment="Center" />
+              <TextBlock Classes="head" Text="Mi" HorizontalAlignment="Center" /><TextBlock Classes="head" Text="Do" HorizontalAlignment="Center" />
+              <TextBlock Classes="head" Text="Fr" HorizontalAlignment="Center" /><TextBlock Classes="head" Text="Sa" HorizontalAlignment="Center" />
+              <TextBlock Classes="head" Text="So" HorizontalAlignment="Center" />
+            </UniformGrid>
+            <ItemsControl ItemsSource="{Binding Days}">
+              <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="7" /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:DayCell">
+                  <Button Classes="day" Classes.rec="{Binding HasRecordings}" Classes.sel="{Binding IsSelected}" Content="{Binding Text}" IsVisible="{Binding Enabled}"
+                          Command="{Binding #Root.((vm:MainViewModel)DataContext).PickDayCommand}" CommandParameter="{Binding}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- Mitte: Video -->
+      <Grid Grid.Column="1" RowDefinitions="*,Auto,Auto">
+        <c:VideoView x:Name="Video" />
+        <Border IsVisible="{Binding VideoMessage, Converter={x:Static ObjectConverters.IsNotNull}}" Background="#B0101418" CornerRadius="6" Padding="16,10"
+                HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="560">
+          <TextBlock Text="{Binding VideoMessage}" TextWrapping="Wrap" TextAlignment="Center" />
+        </Border>
+        <Border IsVisible="{Binding Warning, Converter={x:Static ObjectConverters.IsNotNull}}" Background="#E0662B1E" Padding="12,8" VerticalAlignment="Top">
+          <DockPanel>
+            <Button DockPanel.Dock="Right" Classes="flat" Content="✕" ToolTip.Tip="Schließen" Command="{Binding DismissWarningCommand}" />
+            <TextBlock Text="{Binding Warning}" TextWrapping="Wrap" VerticalAlignment="Center" />
+          </DockPanel>
+        </Border>
+        <Border Grid.Row="1" Classes="panel" Padding="8,4">
+          <Grid ColumnDefinitions="*,Auto,*">
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+              <TextBlock Text="{Binding PositionText}" FontSize="18" FontWeight="SemiBold" FontFeatures="tnum" VerticalAlignment="Center" />
+              <TextBlock Text="{Binding DateTitle}" Foreground="#A9B4C0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="2">
+              <Button Classes="flat" Content="⏮" ToolTip.Tip="Voriges Ereignis (P)" Command="{Binding PreviousEventCommand}" />
+              <Button Classes="flat" Content="−10 s" ToolTip.Tip="10 Sekunden zurück (←)" Command="{Binding BackCommand}" />
+              <Button Classes="flat" Content="{Binding PlayText}" ToolTip.Tip="Wiedergabe/Pause (Leertaste)" FontSize="18" Width="46" HorizontalContentAlignment="Center" Command="{Binding TogglePlayCommand}" />
+              <Button Classes="flat" Content="+10 s" ToolTip.Tip="10 Sekunden vor (→)" Command="{Binding ForwardCommand}" />
+              <Button Classes="flat" Content="⏭" ToolTip.Tip="Nächstes Ereignis (N)" Command="{Binding NextEventCommand}" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Right">
+              <ComboBox SelectedIndex="{Binding LensIndex}" IsVisible="{Binding HasTwoLenses}" Focusable="False" ToolTip.Tip="Linse" VerticalAlignment="Center">
+                <ComboBoxItem Content="Weitwinkel" /><ComboBoxItem Content="Tele" />
+              </ComboBox>
+              <ComboBox ItemsSource="{Binding Speeds}" SelectedItem="{Binding Speed}" Focusable="False" ToolTip.Tip="Geschwindigkeit" VerticalAlignment="Center">
+                <ComboBox.ItemTemplate><DataTemplate x:DataType="x:Double"><TextBlock Text="{Binding StringFormat='{}{0:0.#}×'}" /></DataTemplate></ComboBox.ItemTemplate>
+              </ComboBox>
+              <ToggleButton Content="HD" IsChecked="{Binding HighQuality}" Focusable="False" ToolTip.Tip="Hohe Streamqualität" VerticalAlignment="Center" />
+              <Button Classes="flat" Content="{Binding SoundText}" ToolTip.Tip="Ton an/aus (M). Zu hören bei einfachem Tempo." Command="{Binding ToggleMuteCommand}" VerticalAlignment="Center" />
+              <Button Classes="flat" Content="✂" ToolTip.Tip="Clip exportieren" Command="{Binding ToggleExportCommand}" VerticalAlignment="Center" />
+              <Button Classes="flat" Content="⛶" ToolTip.Tip="Vollbild (F)" Command="{Binding ToggleFullscreenCommand}" VerticalAlignment="Center" />
+            </StackPanel>
+          </Grid>
+        </Border>
+        <!-- Clip-Export -->
+        <Border Grid.Row="2" Classes="panel" Padding="8,6" IsVisible="{Binding ShowExport}" BorderBrush="#262E38" BorderThickness="0,1,0,0">
+          <StackPanel Spacing="6">
+            <DockPanel>
+              <Button DockPanel.Dock="Right" Classes="accent" Focusable="False" Content="Exportieren" Command="{Binding ExportCommand}" />
+              <StackPanel Orientation="Horizontal" Spacing="4">
+                <Button Focusable="False" Content="Start" ToolTip.Tip="Start an der aktuellen Stelle setzen (I)" Command="{Binding MarkStartCommand}" />
+                <Button Focusable="False" Content="Ende" ToolTip.Tip="Ende an der aktuellen Stelle setzen (O)" Command="{Binding MarkEndCommand}" />
+                <Button Classes="flat" Content="✕" ToolTip.Tip="Bereich löschen" Command="{Binding ClearRangeCommand}" />
+                <TextBlock Text="{Binding ExportText}" FontFeatures="tnum" VerticalAlignment="Center" Margin="4,0" />
+              </StackPanel>
+            </DockPanel>
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+                <TextBlock Classes="head" Text="Vorlauf (s)" VerticalAlignment="Center" />
+                <NumericUpDown Width="56" MinWidth="0" Minimum="0" Maximum="600" FormatString="0" ShowButtonSpinner="False" Value="{Binding ExportPreRoll}" ToolTip.Tip="Gilt für die Übernahme aus der Ereignisliste" />
+                <TextBlock Classes="head" Text="Nachlauf (s)" VerticalAlignment="Center" />
+                <NumericUpDown Width="56" MinWidth="0" Minimum="0" Maximum="600" FormatString="0" ShowButtonSpinner="False" Value="{Binding ExportPostRoll}" ToolTip.Tip="Gilt für die Übernahme aus der Ereignisliste" />
+              </StackPanel>
+              <Button Classes="flat" Click="PickFolder" ToolTip.Tip="Zielordner ändern">
+                <TextBlock Text="{Binding ExportFolder, StringFormat='📁 {0}'}" TextTrimming="CharacterEllipsis" />
+              </Button>
+            </DockPanel>
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <!-- Rechts: Ereignisse -->
+      <Border Grid.Column="2" Classes="panel" Width="280" IsVisible="{Binding !IsFullscreen}">
+        <Grid RowDefinitions="Auto,Auto,Auto,*,Auto">
+          <DockPanel Margin="12,10,6,4">
+            <Button DockPanel.Dock="Right" Classes="flat" Content="⟳" ToolTip.Tip="Neu laden" Command="{Binding RefreshCommand}" />
+            <TextBlock Classes="head" VerticalAlignment="Center" Text="{Binding Events.Count, StringFormat='Ereignisse ({0})'}" />
+          </DockPanel>
+          <ItemsControl Grid.Row="1" Margin="8,0,8,6" ItemsSource="{Binding Filters}">
+            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:TypeFilter">
+                <CheckBox IsChecked="{Binding IsOn}" Focusable="False" Margin="4,0,8,0" MinWidth="0">
+                  <StackPanel Orientation="Horizontal" Spacing="5">
+                    <TextBlock Text="{Binding Name}" Foreground="{Binding Brush}" FontSize="12" />
+                    <TextBlock Text="{Binding Count}" Foreground="#66727F" FontSize="12" />
+                  </StackPanel>
+                </CheckBox>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <ProgressBar Grid.Row="2" IsIndeterminate="True" IsVisible="{Binding IsLoading}" Height="3" MinHeight="3" />
+          <ListBox x:Name="EventList" Grid.Row="3" ItemsSource="{Binding Events}" SelectedItem="{Binding SelectedEvent}" Background="Transparent">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:EventItem">
+                <Grid ColumnDefinitions="4,Auto,*,Auto,Auto" Background="Transparent">
+                  <Border Background="{Binding Color}" CornerRadius="2" />
+                  <TextBlock Grid.Column="1" Margin="8,0" Text="{Binding Time}" FontFeatures="tnum" />
+                  <TextBlock Grid.Column="2" Text="{Binding Title}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" />
+                  <TextBlock Grid.Column="3" Margin="6,0,0,0" Text="{Binding Duration}" Foreground="#A9B4C0" VerticalAlignment="Center" />
+                  <Button x:Name="Cut" Grid.Column="4" Classes="flat" Padding="5,1" Margin="4,-4,-6,-4" Content="✂" ToolTip.Tip="Als Exportbereich übernehmen"
+                          Command="{Binding #Root.((vm:MainViewModel)DataContext).UseEventCommand}" CommandParameter="{Binding}" />
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <Expander Grid.Row="4" Header="{Binding Jobs.Count, StringFormat='Exporte ({0})'}" IsExpanded="True" IsVisible="{Binding Jobs.Count}" HorizontalAlignment="Stretch">
+            <StackPanel>
+              <ScrollViewer MaxHeight="190">
+                <ItemsControl ItemsSource="{Binding Jobs}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ExportJob">
+                      <StackPanel Margin="0,0,0,10" Spacing="3">
+                        <TextBlock Text="{Binding Title}" FontSize="12" TextWrapping="Wrap" />
+                        <ProgressBar Maximum="1" Value="{Binding Progress}" IsVisible="{Binding IsActive}" MinWidth="0" />
+                        <DockPanel>
+                          <Button DockPanel.Dock="Right" Classes="flat" Padding="6,1" Content="✕" ToolTip.Tip="Abbrechen" IsVisible="{Binding IsActive}" Command="{Binding CancelCommand}" />
+                          <TextBlock Text="{Binding Status}" FontSize="12" Foreground="#A9B4C0" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        </DockPanel>
+                      </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <Button Classes="flat" Content="Ordner öffnen" Click="OpenFolder" />
+                <Button Classes="flat" Content="Aufräumen" ToolTip.Tip="Erledigte aus der Liste entfernen" Command="{Binding ClearJobsCommand}" />
+              </StackPanel>
+            </StackPanel>
+          </Expander>
+        </Grid>
+      </Border>
+
+      <c:Timeline x:Name="Line" Grid.Row="1" Grid.ColumnSpan="3" Height="150" IsVisible="{Binding !IsFullscreen}"
+                  Recordings="{Binding Recordings}" Detections="{Binding Detections}" VisibleTypes="{Binding VisibleTypes}" Position="{Binding Position}"
+                  RangeStart="{Binding ExportStart}" RangeEnd="{Binding ExportEnd}" />
+    </Grid>
+
+    <!-- Verbindungsdialog -->
+    <Border Background="#C0080A0D" IsVisible="{Binding ShowConnect}">
+      <Border Classes="panel" Width="420" CornerRadius="8" Padding="24" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Spacing="10">
+          <TextBlock Text="Mit NVR verbinden" FontSize="20" FontWeight="SemiBold" />
+          <TextBlock Text="Adresse" Classes="head" />
+          <TextBox x:Name="HostBox" Text="{Binding Host}" PlaceholderText="z. B. 192.168.1.50" />
+          <Grid ColumnDefinitions="Auto,*,*" ColumnSpacing="10">
+            <CheckBox Content="HTTPS" IsChecked="{Binding Https}" VerticalAlignment="Bottom" />
+            <StackPanel Grid.Column="1" Spacing="4">
+              <TextBlock Text="Webport" Classes="head" />
+              <NumericUpDown Value="{Binding Port}" Minimum="1" Maximum="65535" FormatString="0" ShowButtonSpinner="False" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Spacing="4">
+              <TextBlock Text="Medienport" Classes="head" />
+              <NumericUpDown Value="{Binding MediaPort}" Minimum="1" Maximum="65535" FormatString="0" ShowButtonSpinner="False" />
+            </StackPanel>
+          </Grid>
+          <TextBlock Text="Benutzer" Classes="head" />
+          <TextBox Text="{Binding User}" />
+          <TextBlock Text="Passwort" Classes="head" />
+          <TextBox Text="{Binding Password}" PasswordChar="●" />
+          <TextBlock Text="{Binding ConnectError}" Foreground="#FF7B6B" TextWrapping="Wrap" IsVisible="{Binding ConnectError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+          <StackPanel Spacing="8" IsVisible="{Binding CertificatePrompt, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <TextBlock Text="{Binding CertificatePrompt}" Foreground="#FFC36B" TextWrapping="Wrap" />
+            <Button Content="Zertifikat vertrauen und verbinden" Command="{Binding TrustCertificateCommand}" />
+          </StackPanel>
+          <ProgressBar IsIndeterminate="True" IsVisible="{Binding IsConnecting}" />
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+            <Button Content="Abbrechen" Command="{Binding CloseConnectCommand}" IsVisible="{Binding Cameras.Count}" />
+            <Button Content="Verbinden" Classes="accent" IsDefault="True" Command="{Binding ConnectCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Border>
+  </Panel>
+</Window>
